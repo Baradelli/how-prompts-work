@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How Prompts Work — A Visual Guide to Prompt Engineering</title>
+  <meta name="description" content="An interactive visual journey through the core ideas of prompt engineering — from how LLMs predict tokens to why structured prompts work better." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+
+  <div class="grain"></div>
+  <div class="vignette"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" aria-label="Chapter navigation">
+    <div class="sidebar-brand">
+      <span class="brand-mark">◆</span>
+      <span class="brand-text">How Prompts Work</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <ol>
+        <li><a href="#ch-01" data-chapter="01">How LLMs think</a></li>
+        <li><a href="#ch-02" data-chapter="02">Temperature</a></li>
+        <li><a href="#ch-03" data-chapter="03">Context windows</a></li>
+        <li><a href="#ch-04" data-chapter="04">Zero / One / Few-shot</a></li>
+        <li><a href="#ch-05" data-chapter="05">Chain-of-Thought</a></li>
+        <li><a href="#ch-06" data-chapter="06">Lost in the Middle</a></li>
+        <li><a href="#ch-07" data-chapter="07">Personas</a></li>
+        <li><a href="#ch-08" data-chapter="08">Emotional prompts</a></li>
+        <li><a href="#ch-09" data-chapter="09">Structured output</a></li>
+        <li><a href="#ch-10" data-chapter="10">Delimiters &amp; XML</a></li>
+        <li><a href="#ch-11" data-chapter="11">Model selection</a></li>
+        <li><a href="#quiz" data-chapter="◆">Test yourself</a></li>
+        <li><a href="#outro" data-chapter="•">End of the guide</a></li>
+      </ol>
+    </nav>
+
+    <div class="sidebar-progress" aria-hidden="true">
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-label"><span id="progressPercent">0</span>% read</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- HERO -->
+    <section class="hero" id="hero">
+      <div class="hero-inner">
+        <div class="hero-text">
+          <div class="eyebrow">A visual guide</div>
+          <h1 class="hero-title">
+            How prompts<br/>
+            <em>actually</em> work.
+          </h1>
+          <p class="hero-sub">
+            Eleven short chapters on the techniques behind effective prompt engineering — with interactive examples that show you why each one matters.
+          </p>
+          <div class="hero-meta">
+            <span>11 chapters</span>
+            <span class="dot">·</span>
+            <span>~12 min read</span>
+            <span class="dot">·</span>
+            <span>No setup required</span>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="hero-orb">
+            <div class="orb-ring ring-1"></div>
+            <div class="orb-ring ring-2"></div>
+            <div class="orb-ring ring-3"></div>
+            <div class="orb-core"></div>
+            <svg class="orb-lines" viewBox="0 0 400 400" fill="none">
+              <circle cx="200" cy="200" r="60" stroke="rgba(138,127,255,0.25)" stroke-width="0.6" />
+              <circle cx="200" cy="200" r="120" stroke="rgba(138,127,255,0.18)" stroke-width="0.6" stroke-dasharray="2 6" />
+              <circle cx="200" cy="200" r="180" stroke="rgba(255,255,255,0.06)" stroke-width="0.6" />
+              <line x1="200" y1="20" x2="200" y2="380" stroke="rgba(255,255,255,0.04)" stroke-width="0.6" />
+              <line x1="20" y1="200" x2="380" y2="200" stroke="rgba(255,255,255,0.04)" stroke-width="0.6" />
+            </svg>
+            <div class="orb-token t1">the</div>
+            <div class="orb-token t2">future</div>
+            <div class="orb-token t3">of</div>
+            <div class="orb-token t4">language</div>
+            <div class="orb-token t5">is</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-scroll-cue">
+        <span>Scroll to begin</span>
+        <div class="scroll-line"></div>
+      </div>
+    </section>
+
+    <!-- CH 01 — HOW LLMS THINK -->
+    <section class="chapter" id="ch-01">
+      <div class="chapter-inner">
+        <header class="chapter-header">
+          <div class="chapter-number">01 — Foundations</div>
+          <h2 class="chapter-title">LLMs don't think. They predict.</h2>
+          <p class="chapter-lede">
+            Every word a language model produces is the result of a single question, asked over and over: <em>what's the most likely next token?</em> Understanding this changes everything about how you prompt.
+          </p>
+        </header>
+
+        <div class="chapter-body">
+          <!-- LEFT: explanation -->
+          <div class="chapter-text">
+            <p>
+              An LLM doesn't plan a sentence before writing it. It generates one token at a time, each one chosen from a probability distribution over its entire vocabulary. The model only "reasons" while it's producing output — there's no inner monologue before the first token appears.
+            </p>
+            <p>
+              That's why two identical prompts can produce different responses. The model isn't deterministic by default: lower-probability tokens still get picked sometimes, and that's where variation — and creativity — come from.
+            </p>
+
+            <div class="aside-card">
+              <div class="aside-label">Why it matters</div>
+              <p>
+                Most "prompt hacks" are really just techniques that nudge the probability distribution. Once you see prompts as ways to shape what the model considers likely, the rest of prompt engineering starts to make sense.
+              </p>
+            </div>
+
+            <div class="meta-row">
+              <div class="meta-item">
+                <div class="meta-label">Reference</div>
+                <div class="meta-value">Vaswani et al., 2017 — <em>Attention Is All You Need</em></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: interactive -->
+          <div class="chapter-visual">
+            <div class="panel token-predictor">
+              <div class="panel-header">
+                <span class="panel-tag">Interactive</span>
+                <span class="panel-title">Next-token predictor</span>
+              </div>
+
+              <div class="predictor-stream" id="predictorStream">
+                <span class="token-built">The</span>
+                <span class="token-built">future</span>
+                <span class="token-built">of</span>
+                <span class="token-built">language</span>
+                <span class="token-built">is</span>
+                <span class="token-cursor" aria-hidden="true">▍</span>
+              </div>
+
+              <div class="predictor-label">Possible next tokens</div>
+
+              <div class="predictor-options" id="predictorOptions">
+                <!-- Populated by JS -->
+              </div>
+
+              <div class="predictor-actions">
+                <button class="btn-ghost" id="predictorReset">↺ Reset sentence</button>
+                <div class="predictor-hint">Click a token to continue the sentence.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CH 02 — TEMPERATURE -->
+    <section class="chapter" id="ch-02">
+      <div class="chapter-inner">
+        <header class="chapter-header">
+          <div class="chapter-number">02 — Controls</div>
+          <h2 class="chapter-title">Temperature is a <em>creativity dial</em>.</h2>
+          <p class="chapter-lede">
+            One number changes whether the model gives you precise, repeatable answers — or surprising, varied ones. Most developers never touch it.
+          </p>
+        </header>
+
+        <div class="chapter-body">
+          <div class="chapter-text">
+            <p>
+              Temperature shapes how the model samples from its probability distribution. At zero, it always picks the most likely token, so the output is highly consistent. As temperature rises, less likely tokens get a real chance of being chosen.
+            </p>
+            <p>
+              Low values (around 0.2–0.5) suit code generation, classification, and data extraction — anything where you need the same output for the same input. Higher values (0.8–1.3) shine in creative work: copy, ideation, brainstorming. Push too high and the output dissolves into noise.
+            </p>
+
+            <div class="aside-card">
+              <div class="aside-label">Practical heuristic</div>
+              <p>
+                If you can't articulate why you'd want variation in the output, you probably want a low temperature.
+              </p>
+            </div>
+
+            <div class="meta-row">
+              <div class="meta-item">
+                <div class="meta-label">Companion setting</div>
+                <div class="meta-value">Top-P — a cumulative probability cutoff that restricts which tokens are even considered.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chapter-visual">
+            <div class="panel temp-panel">
+              <div class="panel-header">
+                <span class="panel-tag">Interactive</span>
+                <span class="panel-title">Temperature playground</span>
+              </div>
+
+              <div class="temp-prompt">
+                <span class="temp-prompt-label">Prompt</span>
+                <code>Write a tagline for a coffee shop called "Ember".</code>
+              </div>
+
+              <div class="temp-slider-wrap">
+                <input type="range" min="0" max="20" value="2" step="1" id="tempSlider" class="temp-slider" />
+                <div class="temp-scale">
+                  <span>0.0</span>
+                  <span>0.5</span>
+                  <span>1.0</span>
+                  <span>1.5</span>
+                  <span>2.0</span>
+                </div>
+              </div>
+
+              <div class="temp-value-row">
+                <div>
+                  <div class="temp-value-label">Temperature</div>
+                  <div class="temp-value" id="tempValue">0.2</div>
+                </div>
+                <div class="temp-mode" id="tempMode">Conservative</div>
+              </div>
+
+              <div class="temp-outputs" id="tempOutputs">
+                <!-- Populated by JS -->
+              </div>
+
+              <div class="temp-hint">Three runs of the same prompt — see how variation changes.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CH 03 — CONTEXT WINDOWS -->
+    <section class="chapter" id="ch-03">
+      <div class="chapter-inner">
+        <header class="chapter-header">
+          <div class="chapter-number">03 — Memory</div>
+          <h2 class="chapter-title">The model isn't getting dumb. It's <em>forgetting you</em>.</h2>
+          <p class="chapter-lede">
+            LLMs have no memory between messages. Every conversation lives inside a fixed-size context window — and when it fills up, the oldest content silently disappears.
+          </p>
+        </header>
+
+        <div class="chapter-body">
+          <div class="chapter-text">
+            <p>
+              Each time you send a message, the entire history is bundled together and re-sent to the model. The system message, your messages, the model's replies — all of it lives inside the same finite window of tokens.
+            </p>
+            <p>
+              When you hit the limit, the model doesn't warn you. The oldest content is quietly evicted to make room for new tokens. Important instructions you gave at the start of a long conversation may simply no longer exist as far as the model is concerned.
+            </p>
+
+            <div class="aside-card">
+              <div class="aside-label">What to do</div>
+              <p>
+                Start fresh chats when responses degrade. Repeat critical constraints periodically. Don't dump entire codebases into a single prompt.
+              </p>
+            </div>
+          </div>
+
+          <div class="chapter-visual">
+            <div class="panel context-panel">
+              <div class="panel-header">
+                <span class="panel-tag">Simulation</span>
+                <span class="panel-title">Context window</span>
+              </div>
+
+              <div class="context-meter">
+                <div class="context-meter-bar">
+                  <div class="context-meter-fill" id="contextFill"></div>
+                </div>
+                <div class="context-meter-labels">
+                  <span><span id="contextUsed">0</span> tokens used</span>
+                  <span class="context-limit">limit · 800</span>
+                </div>
+              </div>
+
+              <div class="context-stream" id="contextStream">
+                <div class="context-msg context-system">
+                  <span class="msg-tag">system</span>
+                  <span class="msg-body">You are a helpful assistant. Always be concise.</span>
+                </div>
+              </div>
+
+              <div class="context-actions">
+                <button class="btn-ghost" id="contextAdd">+ Add message</button>
+                <button class="btn-ghost" id="contextReset">↺ Reset</button>
+              </div>
+
+              <div class="predictor-hint">Add messages until the window fills. Watch what happens.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CH 04 — ZERO / ONE / FEW SHOT -->
+    <section class="chapter" id="ch-04">
+      <div class="chapter-inner">
+        <header class="chapter-header">
+          <div class="chapter-number">04 — Techniques</div>
+          <h2 class="chapter-title">Zero-shot, one-shot, few-shot.</h2>
+          <p class="chapter-lede">
+            Three ways to ask the model for what you want — each better suited to a different kind of task. The right choice usually depends on how much structure you need in the output.
+          </p>
+        </header>
+
+        <div class="chapter-body">
+          <div class="chapter-text">
+            <p>
+              <strong>Zero-shot</strong> is the simplest form: ask directly, no examples. The model relies entirely on what it already knows. Great for simple, common tasks.
+            </p>
+            <p>
+              <strong>One-shot</strong> adds a single example — showing instead of telling. This is often enough to lock in a format or a tone the model would otherwise improvise.
+            </p>
+            <p>
+              <strong>Few-shot</strong> uses several diverse examples — usually four to eight. Best for complex logic, edge cases, and outputs that need to follow a strict pattern.
+            </p>
+
+            <div class="aside-card">
+              <div class="aside-label">Counterintuitive finding</div>
+              <p>
+                Diversity of examples matters more than quantity. Four varied examples often outperform ten similar ones.
+              </p>
+            </div>
+          </div>
+
+          <div class="chapter-visual">
+            <div class="panel shot-panel">
+              <div class="panel-header">
+                <span class="panel-tag">Comparison</span>
+                <span class="panel-title">Sentiment classification</span>
+              </div>
+
+              <div class="shot-tabs" role="tablist">
+                <button class="shot-tab is-active" data-shot="zero" role="tab">Zero-shot</button>
+                <button class="shot-tab" data-shot="one" role="tab">One-shot</button>
+                <button class="shot-tab" data-shot="few" role="tab">Few-shot</button>
+              </div>
+
+              <div class="shot-content" id="shotContent">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CH 05 — CHAIN-OF-THOUGHT -->
+    <section class="chapter" id="ch-05">
+      <div class="chapter-inner">
+        <header class="chapter-header">
+          <div class="chapter-number">05 — Reasoning</div>
+          <h2 class="chapter-title">Five words. <em>Four times</em> the accuracy.</h2>
+          <p class="chapter-lede">
+            Adding "let's think step by step" to a prompt forces the model to generate its reasoning before its answer. The accuracy gains on complex tasks are dramatic.
+          </p>
+        </header>
+
+        <div class="chapter-body">
+          <div class="chapter-text">
+            <p>
+              LLMs don't plan ahead. They only "think" while they are generating tokens. Ask for an answer directly and the model jumps straight to a conclusion — often wrong, on multi-step problems.
+            </p>
+            <p>
+              When you prompt the model to reason out loud, those intermediate tokens become context for its own next predictions. The final answer is built on top of reasoning the model can actually see.
+            </p>
+
+            <div class="aside-card">
+              <div class="aside-label">Why this works</div>
+              <p>
+                The technique is task-agnostic. It works on math, logic, multi-step planning, code reasoning — anything that benefits from breaking a problem into smaller steps.
+              </p>
+            </div>
+
+            <div class="meta-row">
+              <div class="meta-item">
+                <div class="meta-label">Reference</div>
+                <div class="meta-value">Kojima et al., 2022 — <em>Large Language Models are Zero-Shot Reasoners</em></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chapter-visual">
+            <div class="panel cot-panel">
+              <div class="panel-header">
+                <span class="panel-tag">Side by side</span>
+                <span class="panel-title">Multi-step arithmetic</span>
+              </div>
+
+              <div class="cot-grid">
+                <div class="cot-col">
+                  <div class="cot-col-label">Direct prompt</div>
+                  <div class="cot-prompt">
+                    Roger has 5 tennis balls. He buys 2 cans of 3 balls each. How many does he have now?
+                  </div>
+                  <div class="cot-arrow">↓</div>
+                  <div class="cot-output cot-wrong">
+                    <span class="cot-output-label">Answer</span>
+                    <div class="cot-output-text">11</div>
+                  </div>
+                  <div class="cot-verdict cot-verdict-wrong">Incorrect</div>
+                </div>
+
+                <div class="cot-col">
+                  <div class="cot-col-label">+ "Let's think step by step"</div>
+                  <div class="cot-prompt">
+                    Roger has 5 tennis balls. He buys 2 cans of 3 balls each. How many does he have now?
+                    <br/><br/>
+                    <em>Let's think step by step.</em>
+                  </div>
+                  <div class="cot-arrow">↓</div>
+                  <div class="cot-output cot-right">
+                    <span class="cot-output-label">Reasoning</span>
+                    <div class="cot-output-text cot-reasoning">
+                      Roger starts with 5 balls. 2 cans × 3 balls = 6 new balls. 5 + 6 = 11.<br/>
+                      <strong>Answer: 11.</strong>
+                    </div>
+                  </div>
+                  <div class="cot-verdict cot-verdict-right">Correct</div>
+                </div>
+              </div>
+
+              <div class="cot-stat">
+                <div class="cot-stat-row">
+                  <div class="cot-stat-block">
+                    <div class="cot-stat-value">17.7<span class="pct">%</span></div>
+                    <div class="cot-stat-label">Standard zero-shot</div>
+                  </div>
+                  <div class="cot-stat-arrow">→</div>
+                  <div class="cot-stat-block is-accent">
+                    <div class="cot-stat-value">78.7<span class="pct">%</span></div>
+                    <div class="cot-stat-label">+ "Let's think step by step"</div>
+                  </div>
+                </div>
+                <div class="cot-stat-source">MultiArith benchmark, Kojima et al. 2022</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CH 06 — LOST IN THE MIDDLE -->
+    <section class="chapter" id="ch-06">
+      <div class="chapter-inner">
+        <header class="chapter-header">
+          <div class="chapter-number">06 — Attention</div>
+          <h2 class="chapter-title">There's a <em>worst place</em> to put important information.</h2>
+          <p class="chapter-lede">
+            LLMs don't read prompts evenly. They pay much more attention to the beginning and the end — and far less to anything buried in the middle.
+          </p>
+        </header>
+
+        <div class="chapter-body">
+          <div class="chapter-text">
+            <p>
+              In a 2023 paper called "Lost in the Middle," researchers placed the correct answer to a question at different positions in a long context. The result was striking: when the answer was in the middle, the model performed worse than when it was given no context at all.
+            </p>
+            <p>
+              This mirrors human memory — primacy and recency biases — but it has practical consequences. Longer prompts don't automatically mean better outputs. Structure does.
+            </p>
+
+            <div class="aside-card">
+              <div class="aside-label">Prompt layout pattern</div>
+              <p>
+                Put critical instructions and constraints first. Place supporting data in the middle. Reinforce key constraints at the very end.
+              </p>
+            </div>
+
+            <div class="meta-row">
+              <div class="meta-item">
+                <div class="meta-label">Reference</div>
+                <div class="meta-value">Liu et al., 2023 — <em>Lost in the Middle: How Language Models Use Long Contexts</em></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chapter-visual">
+            <div class="panel litm-panel">
+              <div class="panel-header">
+                <span class="panel-tag">Visualization</span>
+                <span class="panel-title">Attention across positions</span>
+              </div>
+
+              <div class="litm-heatmap" id="litmHeatmap">
+                <!-- 20 cells generated by JS -->
+              </div>
+
+              <div class="litm-position">
+                <input type="range" min="0" max="19" value="9" step="1" id="litmSlider" />
+                <div class="litm-position-labels">
+                  <span>Start</span>
+                  <span>Middle</span>
+                  <span>End</span>
+                </div>
+              </div>
+
+              <div class="litm-readout">
+                <div>
+                  <div class="litm-readout-label">Position</div>
+                  <div class="litm-readout-value" id="litmPos">10 / 20</div>
+                </div>
+                <div>
+                  <div class="litm-readout-label">Estimated retrieval accuracy</div>
+                  <div class="litm-readout-value litm-accuracy" id="litmAccuracy">62%</div>
+                </div>
+              </div>
+
+              <div class="predictor-hint">Drag the marker. Watch how position affects retrieval.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CH 07 — PERSONAS -->
+    <section class="chapter" id="ch-07">
+      <div class="chapter-inner">
+        <header class="chapter-header">
+          <div class="chapter-number">07 — Direction</div>
+          <h2 class="chapter-title">Personas don't make AI <em>smarter</em>. They make it focused.</h2>
+          <p class="chapter-lede">
+            The same question, asked of the same model, produces very different answers depending on the role you assign. Personas don't add knowledge — they direct attention to a region of what the model already knows.
+          </p>
+        </header>
+
+        <div class="chapter-body">
+          <div class="chapter-text">
+            <p>
+              A persona activates vocabulary, patterns, and reasoning associated with a role. "You are a security engineer" doesn't upgrade the model — it focuses it on the kinds of things security engineers tend to notice.
+            </p>
+            <p>
+              Overloading a persona with biography (years of experience, company names, methodologies) tends to constrain the model rather than help it. Keep personas short. Keep them role-based, not resume-based.
+            </p>
+
+            <div class="aside-card">
+              <div class="aside-label">Practical move</div>
+              <p>
+                Switch personas mid-conversation to get multiple perspectives on the same problem. Same context, different lenses.
+              </p>
+            </div>
+          </div>
+
+          <div class="chapter-visual">
+            <div class="panel persona-panel">
+              <div class="panel-header">
+                <span class="panel-tag">Comparison</span>
+                <span class="panel-title">Same code, three reviewers</span>
+              </div>
+
+              <div class="persona-code">
+                <div class="persona-code-label">Code under review</div>
+                <pre><code>def login(username, password):
+    query = f"SELECT * FROM users WHERE name='{username}' AND pw='{password}'"
+    result = db.execute(query)
+    if result:
+        return {"status": "ok"}
+    return {"status": "fail"}</code></pre>
+              </div>
+
+              <div class="persona-tabs">
+                <button class="persona-tab is-active" data-persona="security">Security engineer</button>
+                <button class="persona-tab" data-persona="ux">UX designer</button>
+                <button class="persona-tab" data-persona="backend">Senior backend</button>
+              </div>
+
+              <div class="persona-output" id="personaOutput">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CH 08 — EMOTIONAL PROMPTS -->
+    <section class="chapter" id="ch-08">
+      <div class="chapter-inner">
+        <header class="chapter-header">
+          <div class="chapter-number">08 — Attention</div>
+          <h2 class="chapter-title">Why "this is important" <em>actually works</em>.</h2>
+          <p class="chapter-lede">
+            Adding an emotional phrase to a prompt sounds like a trick. The research shows it does something subtle but real — it redistributes the model's attention toward the words that matter most.
+          </p>
+        </header>
+
+        <div class="chapter-body">
+          <div class="chapter-text">
+            <p>
+              A 2023 paper found that emotional stimuli — phrases like "this is important to my career" or "you'd better be sure" — receive almost no attention themselves. But their presence causes the model to pay much more attention to the high-signal words in the original prompt.
+            </p>
+            <p>
+              The mechanism appears to be how transformer attention reweights tokens when context grows. Emotional phrases act as a signal that increases focus on what's relevant, not on the phrase itself.
+            </p>
+
+            <div class="aside-card">
+              <div class="aside-label">When to use it</div>
+              <p>
+                Especially useful for classification, judgment calls, or anything where you want the model to be more careful. Aggressive phrasing didn't hurt performance in the study.
+              </p>
+            </div>
+
+            <div class="meta-row">
+              <div class="meta-item">
+                <div class="meta-label">Reference</div>
+                <div class="meta-value">Li et al., 2023 — <em>Large Language Models Understand and Can be Enhanced by Emotional Stimuli</em></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chapter-visual">
+            <div class="panel emotion-panel">
+              <div class="panel-header">
+                <span class="panel-tag">Visualization</span>
+                <span class="panel-title">Attention heat across prompt tokens</span>
+              </div>
+
+              <div class="emotion-toggle" role="tablist">
+                <button class="emotion-tab is-active" data-mode="without">Without stimulus</button>
+                <button class="emotion-tab" data-mode="with">With stimulus</button>
+              </div>
+
+              <div class="emotion-prompt" id="emotionPrompt">
+                <!-- Populated by JS -->
+              </div>
+
+              <div class="emotion-legend">
+                <div class="legend-item">
+                  <span class="legend-swatch low"></span>
+                  <span>Low attention</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-swatch mid"></span>
+                  <span>Medium</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-swatch high"></span>
+                  <span>High attention</span>
+                </div>
+              </div>
+
+              <div class="emotion-readout" id="emotionReadout">
+                Attention is concentrated on a few key tokens.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CH 09 — STRUCTURED OUTPUT -->
+    <section class="chapter" id="ch-09">
+      <div class="chapter-inner">
+        <header class="chapter-header">
+          <div class="chapter-number">09 — Reliability</div>
+          <h2 class="chapter-title">LLMs fail <em>silently</em>. Structure makes failure visible.</h2>
+          <p class="chapter-lede">
+            Traditional code throws exceptions. LLMs hallucinate. If you're building anything that consumes a model's output, the difference between free text and structured output is the difference between a working pipeline and a fragile one.
+          </p>
+        </header>
+
+        <div class="chapter-body">
+          <div class="chapter-text">
+            <p>
+              When you ask for free-form text, you get a paragraph that varies every run. Sometimes it has the data you need; sometimes it wraps it in commentary; sometimes it skips fields entirely. Your parser has no idea what to expect.
+            </p>
+            <p>
+              When you ask for JSON with a defined schema — and explicitly say "return only the JSON, no explanation" — you get something you can validate, type-check, and act on. Mismatches become catchable errors instead of silent bugs.
+            </p>
+
+            <div class="aside-card">
+              <div class="aside-label">Minimal rule</div>
+              <p>
+                Specify the format, show an example of the exact structure, and end with "return only the [format], no explanation." That single line prevents most parser breakages.
+              </p>
+            </div>
+          </div>
+
+          <div class="chapter-visual">
+            <div class="panel struct-panel">
+              <div class="panel-header">
+                <span class="panel-tag">Side by side</span>
+                <span class="panel-title">Extract meeting details</span>
+              </div>
+
+              <div class="struct-prompt">
+                <span class="struct-prompt-label">Prompt</span>
+                <code>Extract the meeting details from this email: "Let's meet tomorrow at 2pm in conference room B to discuss the Q4 budget."</code>
+              </div>
+
+              <div class="struct-grid">
+                <div class="struct-col">
+                  <div class="struct-col-header">
+                    <span class="struct-col-tag">Free text</span>
+                  </div>
+                  <div class="struct-output">Sure! The meeting is scheduled for tomorrow at 2pm. It will be held in conference room B, and the topic will be the Q4 budget review.</div>
+                  <div class="struct-terminal struct-terminal-fail">
+                    <div class="terminal-line"><span class="prompt-sym">›</span> JSON.parse(output)</div>
+                    <div class="terminal-line error">SyntaxError: Unexpected token 'S'</div>
+                    <div class="terminal-line error">  at JSON.parse (&lt;anonymous&gt;)</div>
+                  </div>
+                </div>
+
+                <div class="struct-col">
+                  <div class="struct-col-header">
+                    <span class="struct-col-tag is-success">Structured output</span>
+                  </div>
+                  <div class="struct-output struct-output-json"><span class="json-punct">{</span>
+  <span class="json-key">"date"</span>: <span class="json-val">"tomorrow"</span>,
+  <span class="json-key">"time"</span>: <span class="json-val">"2pm"</span>,
+  <span class="json-key">"location"</span>: <span class="json-val">"conference room B"</span>,
+  <span class="json-key">"topic"</span>: <span class="json-val">"Q4 budget"</span>
+<span class="json-punct">}</span></div>
+                  <div class="struct-terminal struct-terminal-ok">
+                    <div class="terminal-line"><span class="prompt-sym">›</span> JSON.parse(output)</div>
+                    <div class="terminal-line success">{ date: "tomorrow", time: "2pm", ... }</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CH 10 — DELIMITERS & XML -->
+    <section class="chapter" id="ch-10">
+      <div class="chapter-inner">
+        <header class="chapter-header">
+          <div class="chapter-number">10 — Structure</div>
+          <h2 class="chapter-title">Complex prompts work better when they <em>look like code</em>.</h2>
+          <p class="chapter-lede">
+            Once a prompt gets longer than a few paragraphs, the model starts mixing things up — treating examples as requirements, ignoring constraints, blending sections. Delimiters fix that.
+          </p>
+        </header>
+
+        <div class="chapter-body">
+          <div class="chapter-text">
+            <p>
+              LLMs are trained on enormous amounts of code, markdown, and documentation — all formats heavy with structure. Tags, brackets, indentation, headers. They've seen these patterns so often that structure becomes a strong signal for "these things are different."
+            </p>
+            <p>
+              Claude in particular is trained extensively on XML tags. Semantic names like <code>&lt;requirements&gt;</code>, <code>&lt;constraints&gt;</code>, <code>&lt;examples&gt;</code> carry meaning the model can act on — far more reliably than separating sections with line breaks alone.
+            </p>
+
+            <div class="aside-card">
+              <div class="aside-label">Two rules</div>
+              <p>
+                Use semantic tag names (not generic placeholders). Stay consistent — if you use tags in one section, use them in all of them.
+              </p>
+            </div>
+          </div>
+
+          <div class="chapter-visual">
+            <div class="panel delim-panel">
+              <div class="panel-header">
+                <span class="panel-tag">Before / after</span>
+                <span class="panel-title">Same intent, two structures</span>
+              </div>
+
+              <div class="delim-block">
+                <div class="delim-block-label">Without structure</div>
+                <div class="delim-code delim-code-bad">I need a function to validate email addresses. It should return true if valid and false otherwise. Don't use regex. Make sure it handles plus addressing like user+tag@gmail.com. Examples of valid: a@b.co, hello@world.net. Examples of invalid: noatsymbol.com, @missinguser.com, two@@signs.com. Use TypeScript and export it as default.</div>
+                <div class="delim-note">The model has to infer which sentences are requirements, which are constraints, which are examples. Sections blur together.</div>
+              </div>
+
+              <div class="delim-block">
+                <div class="delim-block-label">With XML tags</div>
+                <div class="delim-code delim-code-good"><span class="xml-tag">&lt;task&gt;</span>
+  Write an email validation function in TypeScript.
+<span class="xml-tag">&lt;/task&gt;</span>
+
+<span class="xml-tag">&lt;requirements&gt;</span>
+  - Returns true if valid, false otherwise
+  - Handles plus addressing (user+tag@gmail.com)
+  - Exported as default
+<span class="xml-tag">&lt;/requirements&gt;</span>
+
+<span class="xml-tag">&lt;constraints&gt;</span>
+  Do not use regex.
+<span class="xml-tag">&lt;/constraints&gt;</span>
+
+<span class="xml-tag">&lt;examples&gt;</span>
+  Valid:   a@b.co, hello@world.net
+  Invalid: noatsymbol.com, @missinguser.com, two@@signs.com
+<span class="xml-tag">&lt;/examples&gt;</span></div>
+                <div class="delim-note">Each section has a clear boundary and a semantic label. The model knows exactly what each block is for.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CH 11 — MODEL SELECTION -->
+    <section class="chapter" id="ch-11">
+      <div class="chapter-inner">
+        <header class="chapter-header">
+          <div class="chapter-number">11 — Tradeoffs</div>
+          <h2 class="chapter-title">The most powerful model is <em>rarely</em> the right one.</h2>
+          <p class="chapter-lede">
+            Building with AI means making explicit tradeoffs between capability, cost, and reliability. The default reach for the biggest model is usually a default toward the highest bill.
+          </p>
+        </header>
+
+        <div class="chapter-body">
+          <div class="chapter-text">
+            <p>
+              Different tasks tolerate different accuracy levels. A high-volume classification job that's 99% accurate with a small model might gain very little real-world value from a model that's 99.5% accurate at 5× the price.
+            </p>
+            <p>
+              The right approach: test multiple models against the actual task, write code flexible enough to switch providers, and don't assume the latest release is always the best fit for what you're building.
+            </p>
+
+            <div class="aside-card">
+              <div class="aside-label">Quietly important</div>
+              <p>
+                Models get deprecated with little notice. If switching models requires a major rewrite, you'll feel it eventually.
+              </p>
+            </div>
+          </div>
+
+          <div class="chapter-visual">
+            <div class="panel cost-panel">
+              <div class="panel-header">
+                <span class="panel-tag">Calculator</span>
+                <span class="panel-title">Monthly cost at scale</span>
+              </div>
+
+              <div class="cost-control">
+                <label for="costRequests">Requests per day</label>
+                <input type="range" min="100" max="100000" step="100" value="10000" id="costRequests" />
+                <div class="cost-control-value" id="costRequestsVal">10,000</div>
+              </div>
+
+              <div class="cost-control">
+                <label for="costTokens">Avg tokens per request (input + output)</label>
+                <input type="range" min="200" max="4000" step="100" value="1200" id="costTokens" />
+                <div class="cost-control-value" id="costTokensVal">1,200</div>
+              </div>
+
+              <div class="cost-results" id="costResults">
+                <!-- Populated by JS -->
+              </div>
+
+              <div class="predictor-hint">Indicative prices, illustrative comparison only.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUIZ -->
+    <section class="quiz-section" id="quiz">
+      <div class="quiz-inner">
+        <header class="quiz-header">
+          <div class="eyebrow">Test yourself</div>
+          <h2 class="quiz-title">How much <em>actually stuck</em>?</h2>
+          <p class="quiz-sub">
+            Seven quick questions — one for each major idea in this guide. Find out where you land, and get a certificate you can share.
+          </p>
+        </header>
+
+        <div class="quiz-stage" id="quizStage">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- OUTRO -->
+    <section class="outro" id="outro">
+      <div class="outro-inner">
+        <div class="eyebrow">End of the guide</div>
+        <h2 class="outro-title">
+          You now know more than <em>most people</em><br/>building with AI today.
+        </h2>
+        <p class="outro-sub">
+          Eleven chapters. A handful of techniques. The difference between guessing and engineering.
+          The same ideas keep showing up across every model, every use case, every new tool — because they're about how these systems work, not which one you're using.
+        </p>
+
+        <div class="outro-cards">
+          <div class="outro-card">
+            <div class="outro-card-label">Read the papers</div>
+            <ul class="outro-list">
+              <li>Vaswani et al. — <em>Attention Is All You Need</em></li>
+              <li>Kojima et al. — <em>Large Language Models are Zero-Shot Reasoners</em></li>
+              <li>Liu et al. — <em>Lost in the Middle</em></li>
+              <li>Li et al. — <em>LLMs Enhanced by Emotional Stimuli</em></li>
+            </ul>
+          </div>
+
+          <div class="outro-card">
+            <div class="outro-card-label">Practice</div>
+            <ul class="outro-list">
+              <li>Build a prompt library and version your best prompts</li>
+              <li>Test the same prompt across two or three models</li>
+              <li>Try Chain-of-Thought on a real reasoning task</li>
+              <li>Structure your next complex prompt with XML tags</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="author-block">
+          <div class="author-divider"></div>
+          <div class="author-content">
+            <div class="author-meta">
+              <div class="author-label">Designed &amp; built by</div>
+              <div class="author-name">Vitor Baradelli</div>
+              <div class="author-sub">A visual companion to my LinkedIn series on prompt engineering.</div>
+            </div>
+            <a class="author-cta" href="https://www.linkedin.com/in/vitorbaradelli/" target="_blank" rel="noopener noreferrer">
+              <span>Connect on LinkedIn</span>
+              <span class="author-cta-arrow" aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">◆ How Prompts Work</div>
+        <div class="footer-meta">
+          By <a href="https://www.linkedin.com/in/vitorbaradelli/" target="_blank" rel="noopener noreferrer" class="footer-link">Vitor Baradelli</a> · A visual companion to <em>Practical Prompt Engineering</em>.
+        </div>
+      </div>
+    </footer>
+
+  </main>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
